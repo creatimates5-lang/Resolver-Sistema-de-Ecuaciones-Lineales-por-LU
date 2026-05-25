@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Resolver AX = B por LU</title>
+
+<style>
+body {
+  font-family: Arial;
+  background: #0b1f3a;
+  color: white;
+  text-align: center;
+}
+
+h1 {
+  color: orange;
+}
+
+.container {
+  background: #13294b;
+  padding: 20px;
+  border-radius: 10px;
+  display: inline-block;
+}
+
+input {
+  width: 60px;
+  padding: 5px;
+  margin: 2px;
+  text-align: center;
+}
+
+button {
+  background: orange;
+  color: black;
+  border: none;
+  padding: 10px 20px;
+  margin: 10px;
+  font-weight: bold;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #ffb347;
+}
+
+pre {
+  text-align: left;
+  background: black;
+  padding: 15px;
+  border-radius: 10px;
+  overflow-x: auto;
+}
+</style>
+</head>
+
+<body>
+
+<h1>⚛️Creati-Mates🧮</h1>
+<h2>Resolver AX = B por LU</h2>
+
+<div class="container">
+
+<p>Tamaño de la matriz:</p>
+<input type="number" id="n" value="3">
+<button onclick="crear()">Crear</button>
+
+<div id="matrices"></div>
+
+<button onclick="resolver()">Resolver</button>
+
+</div>
+
+<h3>Procedimiento:</h3>
+<pre id="output"></pre>
+
+<script>
+
+// 🔹 Convertir fracciones a decimal
+function parseFrac(val){
+  if(val.includes("/")){
+    let parts = val.split("/");
+    return parseFloat(parts[0]) / parseFloat(parts[1]);
+  }
+  return parseFloat(val);
+}
+
+// 🔹 Crear matriz dinámica
+function crear(){
+  let n = document.getElementById("n").value;
+  let html = "<h3>Matriz A</h3>";
+
+  for(let i=0;i<n;i++){
+    for(let j=0;j<n;j++){
+      html += `<input id="a${i}${j}" value="0">`;
+    }
+    html += "<br>";
+  }
+
+  html += "<h3>Variables (X)</h3>";
+  for(let i=0;i<n;i++){
+    html += `<input id="x${i}" value="x${i+1}"> `;
+  }
+
+  html += "<h3>Vector B</h3>";
+  for(let i=0;i<n;i++){
+    html += `<input id="b${i}" value="0"><br>`;
+  }
+
+  document.getElementById("matrices").innerHTML = html;
+}
+
+// 🔹 Resolver
+function resolver(){
+  let n = document.getElementById("n").value;
+  let A=[], B=[], vars=[];
+
+  for(let i=0;i<n;i++){
+    A[i]=[];
+    for(let j=0;j<n;j++){
+      A[i][j]=parseFrac(document.getElementById(`a${i}${j}`).value);
+    }
+    B[i]=parseFrac(document.getElementById(`b${i}`).value);
+    vars[i]=document.getElementById(`x${i}`).value;
+  }
+
+  let L = Array.from({length:n},()=>Array(n).fill(0));
+  let U = Array.from({length:n},()=>Array(n).fill(0));
+
+  for(let i=0;i<n;i++){
+    for(let k=i;k<n;k++){
+      let sum=0;
+      for(let j=0;j<i;j++) sum+=L[i][j]*U[j][k];
+      U[i][k]=A[i][k]-sum;
+    }
+
+    for(let k=i;k<n;k++){
+      if(i==k) L[i][i]=1;
+      else{
+        let sum=0;
+        for(let j=0;j<i;j++) sum+=L[k][j]*U[j][i];
+        L[k][i]=(A[k][i]-sum)/U[i][i];
+      }
+    }
+  }
+
+  // LY = B
+  let Y=[];
+  for(let i=0;i<n;i++){
+    let sum=0;
+    for(let j=0;j<i;j++) sum+=L[i][j]*Y[j];
+    Y[i]=(B[i]-sum)/L[i][i];
+  }
+
+  // UX = Y
+  let X=[];
+  for(let i=n-1;i>=0;i--){
+    let sum=0;
+    for(let j=i+1;j<n;j++) sum+=U[i][j]*X[j];
+    X[i]=(Y[i]-sum)/U[i][i];
+  }
+
+  let out="🔹 Paso 1: A = LU\n\nL =\n"+JSON.stringify(L,null,2);
+  out+="\n\nU =\n"+JSON.stringify(U,null,2);
+
+  out+="\n\n🔹 Paso 2: Resolver LY = B\nY = "+JSON.stringify(Y,null,2);
+
+  out+="\n\n🔹 Paso 3: Resolver UX = Y\n";
+
+  for(let i=0;i<n;i++){
+    out+= vars[i] + " = " + X[i] + "\n";
+  }
+
+  document.getElementById("output").innerText = out;
+}
+
+</script>
+
+</body>
+</html>
