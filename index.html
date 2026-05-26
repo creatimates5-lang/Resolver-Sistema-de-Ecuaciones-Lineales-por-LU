@@ -8,10 +8,46 @@
 body { font-family: Arial; background:#0b1f3a; color:white; text-align:center;}
 h1 { color:orange; }
 .container { background:#13294b; padding:20px; border-radius:10px; display:inline-block;}
+
 input { width:60px; padding:5px; margin:2px; text-align:center;}
-button { background:orange; color:black; border:none; padding:10px; margin:5px; border-radius:8px; font-weight:bold; cursor:pointer;}
+
+button {
+  background:orange;
+  color:black;
+  border:none;
+  padding:10px;
+  margin:5px;
+  border-radius:8px;
+  font-weight:bold;
+  cursor:pointer;
+}
 button:hover { background:#ffb347; }
-pre { background:black; padding:15px; border-radius:10px; text-align:left; overflow:auto;}
+
+.matrix {
+  display:inline-block;
+  border-left:4px solid white;
+  border-right:4px solid white;
+  padding:10px;
+  margin:10px;
+}
+
+.matrix-row {
+  display:flex;
+  justify-content:center;
+}
+
+.matrix-cell {
+  width:50px;
+  text-align:center;
+}
+
+pre {
+  background:black;
+  padding:15px;
+  border-radius:10px;
+  text-align:left;
+  overflow:auto;
+}
 </style>
 </head>
 
@@ -34,44 +70,55 @@ pre { background:black; padding:15px; border-radius:10px; text-align:left; overf
 </div>
 
 <h3>Procedimiento:</h3>
-<pre id="output"></pre>
+<div id="output"></div>
 
 <script>
 
-// 🔹 Fracción exacta
-function frac(n,d=1){
-  function gcd(a,b){ return b?gcd(b,a%b):a;}
-  let g = gcd(Math.abs(n),Math.abs(d));
-  n/=g; d/=g;
-  if(d<0){n=-n; d=-d;}
-  return d==1 ? n+"" : n+"/"+d;
+// 🔹 FRACCIONES
+function gcd(a,b){ return b?gcd(b,a%b):a; }
+
+function reduce(f){
+  let g = gcd(Math.abs(f.n),Math.abs(f.d));
+  return {n:f.n/g, d:f.d/g};
 }
 
-// 🔹 Parse
+function frac(n,d=1){
+  let f = reduce({n,d});
+  return f.d==1 ? f.n+"" : f.n+"/"+f.d;
+}
+
 function parseFrac(v){
   if(v.includes("/")){
     let [a,b]=v.split("/");
-    return {n:parseInt(a), d:parseInt(b)};
+    return reduce({n:parseInt(a), d:parseInt(b)});
   }
   return {n:parseInt(v), d:1};
 }
 
-// 🔹 Operaciones fracciones
-function add(a,b){ return reduce({n:a.n*b.d + b.n*a.d, d:a.d*b.d}); }
-function sub(a,b){ return reduce({n:a.n*b.d - b.n*a.d, d:a.d*b.d}); }
+function add(a,b){ return reduce({n:a.n*b.d+b.n*a.d, d:a.d*b.d}); }
+function sub(a,b){ return reduce({n:a.n*b.d-b.n*a.d, d:a.d*b.d}); }
 function mul(a,b){ return reduce({n:a.n*b.n, d:a.d*b.d}); }
 function div(a,b){ return reduce({n:a.n*b.d, d:a.d*b.n}); }
 
-function reduce(f){
-  function gcd(a,b){ return b?gcd(b,a%b):a;}
-  let g=gcd(Math.abs(f.n),Math.abs(f.d));
-  return {n:f.n/g, d:f.d/g};
+// 🔹 MATRIZ BONITA
+function mostrarMatriz(M){
+  let html = '<div class="matrix">';
+  for(let i=0;i<M.length;i++){
+    html += '<div class="matrix-row">';
+    for(let j=0;j<M[i].length;j++){
+      html += `<div class="matrix-cell">${M[i][j]}</div>`;
+    }
+    html += '</div>';
+  }
+  html += '</div>';
+  return html;
 }
 
-// 🔹 Crear matriz
+// 🔹 CREAR
 function crear(){
   let n=document.getElementById("n").value;
   let html="<h3>Matriz A</h3>";
+
   for(let i=0;i<n;i++){
     for(let j=0;j<n;j++){
       html+=`<input id="a${i}${j}" value="0">`;
@@ -92,7 +139,7 @@ function crear(){
   document.getElementById("matrices").innerHTML=html;
 }
 
-// 🔹 Aleatorio
+// 🔹 ALEATORIO
 function aleatorio(){
   crear();
   let n=document.getElementById("n").value;
@@ -104,10 +151,11 @@ function aleatorio(){
   }
 }
 
-// 🔹 Resolver LU
+// 🔹 RESOLVER
 function resolver(){
+
   let n=document.getElementById("n").value;
-  let A=[], B=[], vars=[];
+  let A=[],B=[],vars=[];
 
   for(let i=0;i<n;i++){
     A[i]=[];
@@ -118,10 +166,13 @@ function resolver(){
     vars[i]=document.getElementById(`x${i}`).value;
   }
 
-  let L=Array.from({length:n},()=>Array(n).fill({n:0,d:1}));
-  let U=Array.from({length:n},()=>Array(n).fill({n:0,d:1}));
+  let L=Array.from({length:n},()=>Array(n));
+  let U=Array.from({length:n},()=>Array(n));
+
+  let pasos="<h3>Pasos LU (Gauss)</h3>";
 
   for(let i=0;i<n;i++){
+
     for(let k=i;k<n;k++){
       let sum={n:0,d:1};
       for(let j=0;j<i;j++) sum=add(sum,mul(L[i][j],U[j][k]));
@@ -129,11 +180,14 @@ function resolver(){
     }
 
     for(let k=i;k<n;k++){
-      if(i==k) L[i][i]={n:1,d:1};
-      else{
+      if(i==k){
+        L[i][i]={n:1,d:1};
+      } else{
         let sum={n:0,d:1};
         for(let j=0;j<i;j++) sum=add(sum,mul(L[k][j],U[j][i]));
         L[k][i]=div(sub(A[k][i],sum),U[i][i]);
+
+        pasos += `<p>F${k+1} → F${k+1} - (${frac(L[k][i].n,L[k][i].d)})·F${i+1}</p>`;
       }
     }
   }
@@ -155,33 +209,45 @@ function resolver(){
   }
 
   // 🔹 OUTPUT
-  let out="🔹 Sistema AX = B\n\n";
+  let out="<h3>AX = B</h3>";
 
   for(let i=0;i<n;i++){
-    let row="";
+    let eq="";
     for(let j=0;j<n;j++){
-      row+=frac(A[i][j].n,A[i][j].d)+vars[j]+" + ";
+      eq += frac(A[i][j].n,A[i][j].d)+vars[j]+" + ";
     }
-    row=row.slice(0,-3);
-    row+=" = "+frac(B[i].n,B[i].d);
-    out+=row+"\n";
+    eq=eq.slice(0,-3);
+    eq+=" = "+frac(B[i].n,B[i].d);
+    out+=`<p>${eq}</p>`;
   }
 
-  out+="\n🔹 A = LU\n";
+  out += pasos;
 
-  out+="\nL:\n";
-  L.forEach(r=> out+=JSON.stringify(r.map(x=>frac(x.n,x.d)))+"\n");
+  out += "<h3>Matrices</h3>";
+  out += "<b>L:</b>" + mostrarMatriz(L.map(r=>r.map(x=>frac(x.n,x.d))));
+  out += "<b>U:</b>" + mostrarMatriz(U.map(r=>r.map(x=>frac(x.n,x.d))));
 
-  out+="\nU:\n";
-  U.forEach(r=> out+=JSON.stringify(r.map(x=>frac(x.n,x.d)))+"\n");
+  out += "<h3>LY = B</h3>";
+  for(let i=0;i<n;i++){
+    let paso=`y${i+1} = (${frac(B[i].n,B[i].d)}`;
+    for(let j=0;j<i;j++){
+      paso += ` - ${frac(L[i][j].n,L[i][j].d)}·y${j+1}`;
+    }
+    paso += `) / ${frac(L[i][i].n,L[i][i].d)}`;
+    out+=`<p>${paso}</p>`;
+  }
 
-  out+="\n🔹 LY = B\nY = (y1, y2, ..., yn)\n";
-  Y.forEach((y,i)=> out+="y"+(i+1)+" = "+frac(y.n,y.d)+"\n");
+  out += "<h3>UX = Y</h3>";
+  for(let i=n-1;i>=0;i--){
+    let paso=`${vars[i]} = (${frac(Y[i].n,Y[i].d)}`;
+    for(let j=i+1;j<n;j++){
+      paso += ` - ${frac(U[i][j].n,U[i][j].d)}·${vars[j]}`;
+    }
+    paso += `) / ${frac(U[i][i].n,U[i][i].d)}`;
+    out+=`<p>${paso}</p>`;
+  }
 
-  out+="\n🔹 UX = Y\n";
-  X.forEach((x,i)=> out+=vars[i]+" = "+frac(x.n,x.d)+"\n");
-
-  document.getElementById("output").innerText=out;
+  document.getElementById("output").innerHTML=out;
 }
 
 </script>
