@@ -6,20 +6,57 @@
 
 <style>
 body { font-family: Arial; background:#0b1f3a; color:white; text-align:center;}
-h1 { color:orange; }
+h1 { 
+  color: orange; 
+  font-size: 2.5em;
+  text-shadow: 2px 2px 5px #000000;
+  letter-spacing: 2px;
+}
+h1 .cursiva {
+  font-family: 'Segoe UI', 'Brush Script MT', 'Lucida Handwriting', cursive;
+  font-style: italic;
+  font-weight: normal;
+  font-size: 1.1em;
+  display: inline-block;
+}
+h2, h3 { color:#ffd966; }
 .container { background:#13294b; padding:20px; border-radius:10px; display:inline-block;}
 
-input { width:60px; padding:5px; margin:2px; text-align:center;}
+input {
+  width:70px;
+  padding:6px;
+  margin:3px;
+  text-align:center;
+  font-size:0.95em;
+  border-radius:5px;
+  border:1px solid #ccc;
+}
+
+input.variable {
+  width:80px;
+  background:#f0e6d2;
+  font-weight:bold;
+  color:#1a2a3a;
+}
+
+select {
+  padding:5px;
+  font-size:1em;
+  margin:5px;
+  border-radius:5px;
+  background:#f0f0f0;
+}
 
 button {
   background:orange;
   color:black;
   border:none;
-  padding:10px;
-  margin:5px;
+  padding:10px 16px;
+  margin:8px;
   border-radius:8px;
   font-weight:bold;
   cursor:pointer;
+  font-size:1em;
 }
 button:hover { background:#ffb347; }
 
@@ -29,6 +66,9 @@ button:hover { background:#ffb347; }
   border-right:4px solid white;
   padding:10px;
   margin:10px;
+  vertical-align: middle;
+  background:#0e2a3b;
+  border-radius:8px;
 }
 
 .matrix-row {
@@ -37,220 +77,491 @@ button:hover { background:#ffb347; }
 }
 
 .matrix-cell {
-  width:50px;
+  width:70px;
   text-align:center;
+  font-family: monospace;
+  font-size: 1em;
+  color:white;
 }
 
-pre {
-  background:black;
-  padding:15px;
-  border-radius:10px;
-  text-align:left;
-  overflow:auto;
+.matrix-cell-lower {
+  width:70px;
+  text-align:center;
+  font-family: monospace;
+  font-size: 1em;
+  color: #00bfff;
+  font-weight: bold;
+}
+
+.solucion {
+  background: #0a2f2a;
+  padding: 15px;
+  border-radius: 12px;
+  margin-top: 20px;
+  font-size: 1.3em;
+  font-weight: bold;
+  border-left: 6px solid gold;
+  text-align: left;
+  display: inline-block;
+  width: auto;
+}
+
+.solucion-infinitas {
+  background: #2a3a0a;
+  border-left-color: #88ff88;
+}
+
+.solucion-inconsistente {
+  background: #3a0a0a;
+  border-left-color: #ff6666;
+}
+
+.factor-color {
+  color: #00bfff;
+  font-weight: bold;
+  font-family: monospace;
+}
+
+li {
+  margin: 5px 0;
+  text-align: left;
+}
+
+.sistema-ecuaciones {
+  background: #0e2a3b;
+  padding: 10px 15px;
+  border-radius: 8px;
+  margin: 10px 0;
+  text-align: left;
+  font-family: monospace;
+  font-size: 1em;
+}
+
+.aviso {
+  font-size: 1.1em;
+  padding: 8px;
+  border-radius: 8px;
+  margin-bottom: 15px;
+  text-align: center;
+}
+
+.aviso-infinitas {
+  background: #3a4a1a;
+  color: #ccff88;
+  border-left: 5px solid #88ff88;
+}
+
+.aviso-inconsistente {
+  background: #5a1a1a;
+  color: #ffaaaa;
+  border-left: 5px solid #ff6666;
 }
 </style>
 </head>
 
 <body>
 
-<h1>⚛️Creati-Mates🧮</h1>
-<h2>Resolver AX = B por LU</h2>
+<h1>⚛️ <span class="cursiva">Creati-Mates</span> 🧮</h1>
+<h2>Resolver AX = B por factorización LU</h2>
 
 <div class="container">
-
-<p>Tamaño:</p>
-<input type="number" id="n" min="2" max="10" value="3">
-<button onclick="crear()">Crear</button>
-<button onclick="aleatorio()">🎲 Aleatorio</button>
-
-<div id="matrices"></div>
-
-<button onclick="resolver()">Resolver</button>
-
+  <p>Selecciona el tamaño del sistema (n x n):</p>
+  <select id="tamanioSelect" onchange="cambiarTamanio()">
+    <option value="2">2x2</option>
+    <option value="3" selected>3x3</option>
+    <option value="4">4x4</option>
+    <option value="5">5x5</option>
+    <option value="6">6x6</option>
+    <option value="7">7x7</option>
+    <option value="8">8x8</option>
+    <option value="9">9x9</option>
+    <option value="10">10x10</option>
+  </select>
+  
+  <button onclick="crearEnBlanco()">🧹 Limpiar todo</button>
+  <button onclick="aleatorio()">🎲 Ejemplo aleatorio</button>
+  
+  <div id="matrices"></div>
+  
+  <button onclick="resolver()">🔍 Resolver por LU</button>
 </div>
 
-<h3>Procedimiento:</h3>
+<h3>📐 Procedimiento y solución general:</h3>
 <div id="output"></div>
 
 <script>
 
-// 🔹 FRACCIONES
-function gcd(a,b){ return b?gcd(b,a%b):a; }
+// ========== FRACCIONES EXACTAS ==========
+function gcd(a,b){ return b ? gcd(b,a%b) : Math.abs(a); }
 
-function reduce(f){
-  let g = gcd(Math.abs(f.n),Math.abs(f.d));
-  return {n:f.n/g, d:f.d/g};
+function reducir(f){
+  if(f.d === 0) return {n:0, d:1};
+  let g = gcd(Math.abs(f.n), Math.abs(f.d));
+  return { n: f.n/g, d: f.d/g };
 }
 
-function frac(n,d=1){
-  let f = reduce({n,d});
-  return f.d==1 ? f.n+"" : f.n+"/"+f.d;
+function frac(n, d=1){
+  if(d===0) return "∞";
+  let f = reducir({n: n, d: d});
+  return f.d === 1 ? f.n.toString() : f.n+"/"+f.d;
 }
 
 function parseFrac(v){
-  if(v.includes("/")){
-    let [a,b]=v.split("/");
-    return reduce({n:parseInt(a), d:parseInt(b)});
+  if(v === null || v === undefined || v === "") return {n:0, d:1};
+  if(typeof v === 'object' && v.n !== undefined) return {n:v.n, d:v.d};
+  let str = v.toString().trim();
+  if(str === "") return {n:0, d:1};
+  if(str.includes("/")){
+    let [a,b] = str.split("/");
+    let n = parseInt(a,10);
+    let d = parseInt(b,10);
+    if(isNaN(n)) n=0;
+    if(isNaN(d)) d=1;
+    return reducir({n, d});
   }
-  return {n:parseInt(v), d:1};
+  let num = parseInt(str,10);
+  if(isNaN(num)) num = 0;
+  return reducir({n:num, d:1});
 }
 
-function add(a,b){ return reduce({n:a.n*b.d+b.n*a.d, d:a.d*b.d}); }
-function sub(a,b){ return reduce({n:a.n*b.d-b.n*a.d, d:a.d*b.d}); }
-function mul(a,b){ return reduce({n:a.n*b.n, d:a.d*b.d}); }
-function div(a,b){ return reduce({n:a.n*b.d, d:a.d*b.n}); }
+function add(a,b){ return reducir({ n: a.n*b.d + b.n*a.d, d: a.d*b.d }); }
+function sub(a,b){ return reducir({ n: a.n*b.d - b.n*a.d, d: a.d*b.d }); }
+function mul(a,b){ return reducir({ n: a.n*b.n, d: a.d*b.d }); }
+function div(a,b){ return reducir({ n: a.n*b.d, d: a.d*b.n }); }
+function esCero(f){ return f.n === 0; }
 
-// 🔹 MATRIZ BONITA
-function mostrarMatriz(M){
-  let html = '<div class="matrix">';
+function mostrarMatrizU(M, titulo=""){
+  if(!M.length) return "";
+  let html = `<div style="display:inline-block; margin:10px;"><b>${titulo}</b><div class="matrix">`;
   for(let i=0;i<M.length;i++){
     html += '<div class="matrix-row">';
     for(let j=0;j<M[i].length;j++){
-      html += `<div class="matrix-cell">${M[i][j]}</div>`;
+      let val = (typeof M[i][j] === 'object') ? frac(M[i][j].n, M[i][j].d) : M[i][j];
+      html += `<div class="matrix-cell">${val}</div>`;
     }
     html += '</div>';
   }
-  html += '</div>';
+  html += '</div></div>';
   return html;
 }
 
-// 🔹 CREAR
-function crear(){
-  let n=document.getElementById("n").value;
-  let html="<h3>Matriz A</h3>";
-
-  for(let i=0;i<n;i++){
-    for(let j=0;j<n;j++){
-      html+=`<input id="a${i}${j}" value="0">`;
+function mostrarMatrizL(M, titulo=""){
+  if(!M.length) return "";
+  let html = `<div style="display:inline-block; margin:10px;"><b>${titulo}</b><div class="matrix">`;
+  for(let i=0;i<M.length;i++){
+    html += '<div class="matrix-row">';
+    for(let j=0;j<M[i].length;j++){
+      let val = (typeof M[i][j] === 'object') ? frac(M[i][j].n, M[i][j].d) : M[i][j];
+      if(i > j){
+        html += `<div class="matrix-cell-lower">${val}</div>`;
+      } else {
+        html += `<div class="matrix-cell">${val}</div>`;
+      }
     }
-    html+="<br>";
+    html += '</div>';
   }
-
-  html+="<h3>Variables X</h3>";
-  for(let i=0;i<n;i++){
-    html+=`<input id="x${i}" value="x${i+1}"> `;
-  }
-
-  html+="<h3>Vector B</h3>";
-  for(let i=0;i<n;i++){
-    html+=`<input id="b${i}" value="0"><br>`;
-  }
-
-  document.getElementById("matrices").innerHTML=html;
+  html += '</div></div>';
+  return html;
 }
 
-// 🔹 ALEATORIO
+// ========== CREAR TABLEROS EN BLANCO ==========
+function crearEnBlanco(){
+  let n = parseInt(document.getElementById("tamanioSelect").value);
+  let html = "<h3>📌 Matriz A (coeficientes)</h3>";
+  
+  for(let i=0;i<n;i++){
+    for(let j=0;j<n;j++){
+      html += `<input id="a${i}${j}" value="" placeholder="0" style="width:65px;">`;
+    }
+    html += "<br>";
+  }
+  
+  html += "<h3>📌 Vector X (incógnitas) - puedes editar los nombres</h3><div>";
+  for(let i=0;i<n;i++){
+    let nombrePorDefecto = `x${i+1}`;
+    html += `<input id="var${i}" value="${nombrePorDefecto}" class="variable" style="width:70px;"> `;
+  }
+  html += "</div>";
+  
+  html += "<h3>📌 Vector B (términos independientes)</h3>";
+  for(let i=0;i<n;i++){
+    html += `<input id="b${i}" value="" placeholder="0" style="width:65px;"><br>`;
+  }
+  
+  document.getElementById("matrices").innerHTML = html;
+  document.getElementById("output").innerHTML = "<p style='color:lightgray'>⚡ Ingresa valores o usa 'Ejemplo aleatorio'. Luego presiona 'Resolver'.</p>";
+}
+
+function cambiarTamanio(){
+  crearEnBlanco();
+}
+
 function aleatorio(){
-  crear();
-  let n=document.getElementById("n").value;
+  let n = parseInt(document.getElementById("tamanioSelect").value);
+  let html = "<h3>📌 Matriz A (coeficientes)</h3>";
+  
   for(let i=0;i<n;i++){
     for(let j=0;j<n;j++){
-      document.getElementById(`a${i}${j}`).value = Math.floor(Math.random()*9)+1;
+      let val = Math.floor(Math.random() * 6) + 1;
+      if(Math.random() < 0.3) val = -val;
+      html += `<input id="a${i}${j}" value="${val}" style="width:65px;">`;
     }
-    document.getElementById(`b${i}`).value = Math.floor(Math.random()*9)+1;
+    html += "<br>";
   }
+  
+  html += "<h3>📌 Vector X (incógnitas) - puedes editar los nombres</h3><div>";
+  let letras = ['x','y','z','w','u','v','p','q','r','s'];
+  for(let i=0;i<n;i++){
+    let nombre = (i < letras.length) ? letras[i] : `var${i+1}`;
+    html += `<input id="var${i}" value="${nombre}" class="variable" style="width:70px;"> `;
+  }
+  html += "</div>";
+  
+  html += "<h3>📌 Vector B</h3>";
+  for(let i=0;i<n;i++){
+    let bval = Math.floor(Math.random() * 9) + 1;
+    html += `<input id="b${i}" value="${bval}" style="width:65px;"><br>`;
+  }
+  
+  document.getElementById("matrices").innerHTML = html;
+  document.getElementById("output").innerHTML = "";
 }
 
-// 🔹 RESOLVER
+// ========== RESOLVER ==========
 function resolver(){
-
-  let n=document.getElementById("n").value;
-  let A=[],B=[],vars=[];
-
+  let n = parseInt(document.getElementById("tamanioSelect").value);
+  let A = [], B = [], vars = [];
+  
   for(let i=0;i<n;i++){
-    A[i]=[];
+    A[i] = [];
     for(let j=0;j<n;j++){
-      A[i][j]=parseFrac(document.getElementById(`a${i}${j}`).value);
+      let inputVal = document.getElementById(`a${i}${j}`).value;
+      if(inputVal === "") inputVal = "0";
+      A[i][j] = parseFrac(inputVal);
     }
-    B[i]=parseFrac(document.getElementById(`b${i}`).value);
-    vars[i]=document.getElementById(`x${i}`).value;
   }
-
-  let L=Array.from({length:n},()=>Array(n));
-  let U=Array.from({length:n},()=>Array(n));
-
-  let pasos="<h3>Pasos LU (Gauss)</h3>";
-
+  
   for(let i=0;i<n;i++){
-
+    let bval = document.getElementById(`b${i}`).value;
+    if(bval === "") bval = "0";
+    B[i] = parseFrac(bval);
+    let nombreVar = document.getElementById(`var${i}`).value;
+    if(nombreVar === "") nombreVar = `x${i+1}`;
+    vars[i] = nombreVar;
+  }
+  
+  let L = Array.from({length:n}, () => Array(n).fill({n:0,d:1}));
+  let U = Array.from({length:n}, () => Array(n).fill({n:0,d:1}));
+  
+  let pasosLU = "<h3>🔧 Factorización LU</h3><ul>";
+  
+  for(let i=0;i<n;i++){
     for(let k=i;k<n;k++){
-      let sum={n:0,d:1};
-      for(let j=0;j<i;j++) sum=add(sum,mul(L[i][j],U[j][k]));
-      U[i][k]=sub(A[i][k],sum);
+      let suma = {n:0,d:1};
+      for(let j=0;j<i;j++) suma = add(suma, mul(L[i][j], U[j][k]));
+      U[i][k] = sub(A[i][k], suma);
     }
-
     for(let k=i;k<n;k++){
-      if(i==k){
-        L[i][i]={n:1,d:1};
-      } else{
-        let sum={n:0,d:1};
-        for(let j=0;j<i;j++) sum=add(sum,mul(L[k][j],U[j][i]));
-        L[k][i]=div(sub(A[k][i],sum),U[i][i]);
-
-        pasos += `<p>F${k+1} → F${k+1} - (${frac(L[k][i].n,L[k][i].d)})·F${i+1}</p>`;
+      if(i === k){
+        L[i][i] = {n:1,d:1};
+      } else {
+        let suma = {n:0,d:1};
+        for(let j=0;j<i;j++) suma = add(suma, mul(L[k][j], U[j][i]));
+        let numerador = sub(A[k][i], suma);
+        if(esCero(U[i][i])){
+          pasosLU += `<li class="advertencia">⚠️ Pivote U[${i+1}][${i+1}] = 0 (posible singularidad)</li>`;
+          L[k][i] = {n:0,d:1};
+        } else {
+          L[k][i] = div(numerador, U[i][i]);
+          let factor = frac(L[k][i].n, L[k][i].d);
+          if(!esCero(L[k][i])){
+            pasosLU += `<li>F${k+1} ← F${k+1} - <span class="factor-color">(${factor})</span> · F${i+1}</li>`;
+          }
+        }
       }
     }
   }
-
-  // LY=B
-  let Y=[];
+  pasosLU += "</ul>";
+  
+  // ========== LY = B ==========
+  let Y = new Array(n);
+  let sistemaLY = "<h3>✅ LY = B</h3>";
+  sistemaLY += "<div class='sistema-ecuaciones'>";
   for(let i=0;i<n;i++){
-    let sum={n:0,d:1};
-    for(let j=0;j<i;j++) sum=add(sum,mul(L[i][j],Y[j]));
-    Y[i]=div(sub(B[i],sum),L[i][i]);
-  }
-
-  // UX=Y
-  let X=[];
-  for(let i=n-1;i>=0;i--){
-    let sum={n:0,d:1};
-    for(let j=i+1;j<n;j++) sum=add(sum,mul(U[i][j],X[j]));
-    X[i]=div(sub(Y[i],sum),U[i][i]);
-  }
-
-  // 🔹 OUTPUT
-  let out="<h3>AX = B</h3>";
-
-  for(let i=0;i<n;i++){
-    let eq="";
+    let eq = "";
     for(let j=0;j<n;j++){
-      eq += frac(A[i][j].n,A[i][j].d)+vars[j]+" + ";
+      let coef = frac(L[i][j].n, L[i][j].d);
+      if(j===0){
+        if(coef === "1") eq += `y${j+1}`;
+        else if(coef === "-1") eq += `-y${j+1}`;
+        else eq += coef+`y${j+1}`;
+      } else {
+        let num = L[i][j].n;
+        if(num >= 0) eq += " + "+coef+`y${j+1}`;
+        else eq += " "+coef+`y${j+1}`;
+      }
     }
-    eq=eq.slice(0,-3);
-    eq+=" = "+frac(B[i].n,B[i].d);
-    out+=`<p>${eq}</p>`;
+    eq += " = " + frac(B[i].n, B[i].d);
+    sistemaLY += `<p>${eq}</p>`;
   }
-
-  out += pasos;
-
-  out += "<h3>Matrices</h3>";
-  out += "<b>L:</b>" + mostrarMatriz(L.map(r=>r.map(x=>frac(x.n,x.d))));
-  out += "<b>U:</b>" + mostrarMatriz(U.map(r=>r.map(x=>frac(x.n,x.d))));
-
-  out += "<h3>LY = B</h3>";
+  sistemaLY += "</div><ul>";
+  
   for(let i=0;i<n;i++){
-    let paso=`y${i+1} = (${frac(B[i].n,B[i].d)}`;
+    let suma = {n:0,d:1};
+    let sumaTexto = "";
     for(let j=0;j<i;j++){
-      paso += ` - ${frac(L[i][j].n,L[i][j].d)}·y${j+1}`;
+      suma = add(suma, mul(L[i][j], Y[j]));
+      if(j===0) sumaTexto += `${frac(L[i][j].n, L[i][j].d)}·y${j+1}`;
+      else sumaTexto += ` + ${frac(L[i][j].n, L[i][j].d)}·y${j+1}`;
     }
-    paso += `) / ${frac(L[i][i].n,L[i][i].d)}`;
-    out+=`<p>${paso}</p>`;
+    if(esCero(L[i][i])){
+      sistemaLY += `<li>⚠️ L[${i+1}][${i+1}] = 0</li>`;
+      Y[i] = {n:0,d:1};
+    } else {
+      Y[i] = div(sub(B[i], suma), L[i][i]);
+      if(i===0) sistemaLY += `<li>y₁ = ${frac(B[i].n,B[i].d)} / ${frac(L[i][i].n, L[i][i].d)} = ${frac(Y[i].n,Y[i].d)}</li>`;
+      else sistemaLY += `<li>y${i+1} = ( ${frac(B[i].n,B[i].d)} - (${sumaTexto}) ) / ${frac(L[i][i].n, L[i][i].d)} = ${frac(Y[i].n,Y[i].d)}</li>`;
+    }
   }
-
-  out += "<h3>UX = Y</h3>";
+  sistemaLY += "</ul>";
+  
+  // ========== UX = Y ==========
+  let X = new Array(n);
+  let sistemaUX = "<h3>✅ UX = Y</h3>";
+  sistemaUX += "<div class='sistema-ecuaciones'>";
+  for(let i=0;i<n;i++){
+    let eq = "";
+    for(let j=0;j<n;j++){
+      let coef = frac(U[i][j].n, U[i][j].d);
+      if(j===0){
+        if(coef === "1") eq += vars[j];
+        else if(coef === "-1") eq += "-"+vars[j];
+        else eq += coef+vars[j];
+      } else {
+        let num = U[i][j].n;
+        if(num >= 0) eq += " + "+coef+vars[j];
+        else eq += " "+coef+vars[j];
+      }
+    }
+    eq += " = " + frac(Y[i].n, Y[i].d);
+    sistemaUX += `<p>${eq}</p>`;
+  }
+  sistemaUX += "</div><ul>";
+  
   for(let i=n-1;i>=0;i--){
-    let paso=`${vars[i]} = (${frac(Y[i].n,Y[i].d)}`;
+    let suma = {n:0,d:1};
+    let sumaTexto = "";
     for(let j=i+1;j<n;j++){
-      paso += ` - ${frac(U[i][j].n,U[i][j].d)}·${vars[j]}`;
+      suma = add(suma, mul(U[i][j], X[j]));
+      if(j===i+1) sumaTexto += `${frac(U[i][j].n, U[i][j].d)}·${vars[j]}`;
+      else sumaTexto += ` + ${frac(U[i][j].n, U[i][j].d)}·${vars[j]}`;
     }
-    paso += `) / ${frac(U[i][i].n,U[i][i].d)}`;
-    out+=`<p>${paso}</p>`;
+    if(esCero(U[i][i])){
+      sistemaUX += `<li>⚠️ U[${i+1}][${i+1}] = 0</li>`;
+      X[i] = {n:0,d:1};
+    } else {
+      X[i] = div(sub(Y[i], suma), U[i][i]);
+      if(i===n-1) sistemaUX += `<li>${vars[i]} = ${frac(Y[i].n,Y[i].d)} / ${frac(U[i][i].n, U[i][i].d)} = ${frac(X[i].n, X[i].d)}</li>`;
+      else sistemaUX += `<li>${vars[i]} = ( ${frac(Y[i].n,Y[i].d)} - (${sumaTexto}) ) / ${frac(U[i][i].n, U[i][i].d)} = ${frac(X[i].n, X[i].d)}</li>`;
+    }
   }
-
-  document.getElementById("output").innerHTML=out;
+  sistemaUX += "</ul>";
+  
+  // ========== DETECTAR INCONSISTENCIA O INFINITAS ==========
+  let inconsistente = false;
+  let rangoA = 0;
+  
+  for(let i=0;i<n;i++){
+    let filaCerosEnU = true;
+    for(let j=0;j<n;j++){
+      if(!esCero(U[i][j])){
+        filaCerosEnU = false;
+        break;
+      }
+    }
+    if(!filaCerosEnU) rangoA++;
+    
+    if(filaCerosEnU && !esCero(Y[i])){
+      inconsistente = true;
+    }
+  }
+  
+  // ========== ARMAR OUTPUT ==========
+  let out = "";
+  
+  // 1. Sistema AX = B
+  out += "<h3>📋 Sistema AX = B</h3>";
+  for(let i=0;i<n;i++){
+    let eq = "";
+    for(let j=0;j<n;j++){
+      let coef = frac(A[i][j].n, A[i][j].d);
+      let coefNum = A[i][j];
+      if(j===0){
+        if(coef === "1") eq += vars[j];
+        else if(coef === "-1") eq += "-"+vars[j];
+        else eq += coef+vars[j];
+      } else {
+        if(coefNum.n >= 0) eq += " + "+coef+vars[j];
+        else eq += " "+coef+vars[j];
+      }
+    }
+    eq += " = " + frac(B[i].n, B[i].d);
+    out += `<p>${eq}</p>`;
+  }
+  
+  // 2. Factorización LU
+  out += pasosLU;
+  
+  // 3. Matriz U
+  out += "<div style='margin:20px 0'>";
+  out += mostrarMatrizU(U.map(r=>r.map(c=>frac(c.n,c.d))), "Matriz U (triangular superior)");
+  out += "</div>";
+  
+  // 4. Matriz L
+  out += "<div style='margin:20px 0'>";
+  out += mostrarMatrizL(L.map(r=>r.map(c=>frac(c.n,c.d))), "Matriz L (triangular inferior unitaria)");
+  out += "</div>";
+  
+  // 5. LY = B
+  out += sistemaLY;
+  
+  // 6. UX = Y
+  out += sistemaUX;
+  
+  // 7. SOLUCIÓN GENERAL (CON AVISO SEGÚN CORRESPONDA)
+  if(inconsistente){
+    out += "<div class='aviso aviso-inconsistente'>⚠️ AVISO: El sistema es INCOMPATIBLE (sin solución)</div>";
+    out += "<div class='solucion solucion-inconsistente'>";
+    out += "No existe solución que satisfaga todas las ecuaciones simultáneamente.";
+    out += "</div>";
+  }
+  else if(rangoA < n){
+    out += "<div class='aviso aviso-infinitas'>♾️ AVISO: El sistema tiene INFINITAS SOLUCIONES</div>";
+    out += "<div class='solucion solucion-infinitas'>";
+    out += `<span style='font-size:1rem;'>Rango(A) = ${rangoA} &lt; n = ${n}</span><br>`;
+    out += "<span style='font-size:0.9rem;'>Hay variables libres. Una solución particular es:</span><br>";
+    for(let i=0;i<n;i++){
+      let valor = frac(X[i].n, X[i].d);
+      out += `<span style="font-size:1.1rem;"> ${vars[i]} = ${valor}</span><br>`;
+    }
+    out += "</div>";
+  }
+  else{
+    out += "<div class='solucion'>";
+    out += "✅ SOLUCIÓN GENERAL ✅<br>";
+    for(let i=0;i<n;i++){
+      let valor = frac(X[i].n, X[i].d);
+      out += `<span style="font-size:1.2rem;"> ${vars[i]} = ${valor}</span><br>`;
+    }
+    out += "</div>";
+  }
+  
+  document.getElementById("output").innerHTML = out;
 }
 
+window.onload = () => {
+  crearEnBlanco();
+};
 </script>
-
 </body>
 </html>
